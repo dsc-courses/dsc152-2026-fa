@@ -40,7 +40,7 @@ days:
       - name: LAB 9
         type: lab
         title: "Poker and Slot Machines: Model Selection and other considerations"
-        url:
+        url: http://datahub.ucsd.edu/user-redirect/git-sync?repo=https://github.com/dsc-courses/dsc152-2026-fa&subPath=labs/Lab9/Lab9.ipynb
   - date: 2026-12-10
     events:
       - markdown_content: <b>Final Exam (3-6pm)</b>      
