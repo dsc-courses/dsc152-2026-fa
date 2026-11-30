@@ -4,10 +4,10 @@ weekNumber: 10
 days:
   - date: 2026-11-30
     events:
-      - name: DISC 8
+      - name: DISC 10
         type: disc
-        title: Final exam prep
-        url:
+        title: Full course review
+        url: resources/discussions/Week 10/Week 10.pdf
   - date: 2026-12-1
     events:
       - name: LEC 18
