@@ -1,0 +1,358 @@
+---
+title: |
+  | DSC 152: 
+  | Applied Statistical Data Analysis and Inference
+author: | 
+  | Lecture \#19
+  | Introduction to 
+  | Time Series Analyses
+date: |
+  | Tuesday, December 1
+  | Fall Quarter 2026
+  | Armin Schwartzman
+output: 
+  beamer_presentation:
+    theme: "Warsaw"
+    fonttheme: "serif"
+
+header-includes:
+- \setbeamertemplate{footline}[frame number]{}
+- \setbeamertemplate{navigation symbols}{}
+- \setbeamersize{text margin left=0.5cm,text margin right=0.5cm}
+- \definecolor{codegray}{HTML}{f4f4f4}
+- \let\textttOrig\texttt
+- \renewcommand{\texttt}[1]{\textttOrig{\colorbox{codegray}{#1}}}
+---
+    
+```{r setup, include=FALSE}
+  knitr::opts_chunk$set(echo = TRUE)
+  knitr::opts_chunk$set(dev = 'pdf')
+  def.chunk.hook  <- knitr::knit_hooks$get("chunk")
+  knitr::knit_hooks$set(chunk = function(x, options) {
+    x <- def.chunk.hook(x, options)
+    ifelse(options$size != "normalsize", paste0("\n \\", options$size,"\n\n", x, "\n\n \\normalsize"), x)
+  })
+```
+
+
+## Autocorrelation function {.t}
+
+The autocorrelation function (ACF) of a time series $y_t$ is the function
+$$
+\text{ACF}_y(k) = \text{Corr}(y_t, y_{t+k})
+$$
+
+- It measures the correlation between any two observations $k$ time points apart.
+
+- It makes the assumption that the correlation depends only on the time difference, not the absolute time coordinate. In other words, it assumes that the statistical properties do not change over time.
+
+- Property: ACF(0) = 1
+
+
+## Autocorrelation function of AR(1) {.t}
+
+Recall the AR(1) Model:
+$$
+y_t = \phi_1 y_{t-1} + \epsilon_t, \qquad \epsilon_t \sim \text{iid } N(0, \sigma^2)
+$$
+Expanding:
+$$
+\begin{aligned}
+y_t &= \phi_1 y_{t-1} + \epsilon_t \\
+&= \phi_1 (\phi_1 y_{t-2} + \epsilon_{t-1}) + \epsilon_t \\
+&= \phi_1 (\phi_1 (\phi_1 y_{t-3} + \epsilon_{t-2}) + \epsilon_{t-1}) + \epsilon_t \\
+&= \ldots
+\end{aligned}
+$$
+The time dependence lingers but gets smaller as the lag increases.
+
+Properties:
+
+- ACF(0) = 1
+- ACF(1) = $\phi_1$
+- The ACF tends to decay over lags.
+
+
+## Luteinizing Hormone Data {.t}
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3, echo = FALSE}
+plot(lh, main = "Luteinizing Hormone Levels", ylab = "Level", xlab = "Time (10-min intervals)")
+```
+
+For these data we found that the temporal dependence could be captured by an AR(1) model with coefficient $\phi_1 = 0.6$.
+
+
+## Luteinizing Hormone Data {.t}
+
+Autocorrelation function:
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+acf(lh)
+```
+
+
+## Luteinizing Hormone Data {.t}
+
+Observations about the ACF:
+
+- ACF(0) = 1
+- ACF(1) = 0.6
+- All the other values are within the ``noise'' limits (blue dashed lines)
+
+What would the data look like if time points were independent?
+
+
+## Independent Time Series Data {.t}
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+mu = mean(lh); sigma = sd(lh); n = length(lh)
+y.iid = ts(rnorm(n, mean = mu, sd = sigma))
+plot(y.iid, main = "iid data", ylab = "Level", xlab = "Time (10-min intervals)")
+```
+
+
+## Independent Time Series Data {.t}
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+acf(y.iid)
+```
+
+
+## Time Series Data {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+TSM is the stock symbol for Taiwan Semiconductor Manufacturing Company. The R package `quantmod` lets you grab pricing information for stocks:
+
+```{r, echo=TRUE, message=FALSE, warning=FALSE, size="footnotesize"}
+library(quantmod)
+getSymbols("TSM", from="2025-12-01", to="2026-12-01")
+knitr::kable(TSM[1:5])
+```
+
+
+## Time Series Data {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+```{r, echo=FALSE, message=FALSE}
+tsm_df <- TSM
+tsm_df$day_num <- 1:dim(tsm_df)[1]
+library(ggplot2)
+theme_update(text=element_text(size=20))
+ggplot(tsm_df, aes(x=day_num, y=TSM.Open)) + 
+  geom_line() + labs(title="TSM Opening Stock Price for the past year", y="Opening Price ($)", x="Day Number")
+y <- as.numeric(tsm_df$TSM.Open)
+```
+
+
+## ACF {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+```{r, out.width="85%"}
+acf(y)
+```
+
+
+## Fit an AR(1) model {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+n <- length(y)
+plot(y[2:n] ~ y[1:(n-1)], main = "TSM Stock Price", ylab = "y[2:n]", xlab = "y[1:(n-1)]", pch = 20)
+ar1.model <- lm(y[2:n] ~ y[1:(n-1)])
+abline(ar1.model, col='red', lwd=2)
+abline(0, 1, col='blue', lwd=2)
+```
+
+
+## Fit an AR(1) model {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+```{r, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+round(summary(ar1.model)$coefficients, 4)
+```
+
+The slope is a number very close to 1. Why?
+
+Is the difference from 1 statistically significant?
+
+
+## Random Walk {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+The stock price on day $t$ is equal to the stock price on day $t-1$ plus or minus the price fluctuation:
+$$
+y_t = y_{t-1} + \epsilon_t
+$$
+This is called a **random walk**:
+
+- Suppose it starts at $y_0$ at time $t = 0$
+- As time goes on, the variability increases
+- The overall mean remains at $y_0$
+- Eventually, the random walk returns to its original value $y_0$
+
+
+## Random Walk {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+Let's look at the price fluctuations:
+$$
+\epsilon_t = y_t - y_{t-1} 
+$$
+Are these price fluctuations dependent over time?
+
+
+## Random Walk Fluctuations {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+```{r, echo=T, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+eps <- y[2:n] - y[1:(n-1)]
+plot(eps, main = "TSM Stock Price Fluctuations", type="l", ylab = "Daily price change ($)", xlab = "Day Number")
+abline(h = 0)
+```
+
+
+## Random Walk Fluctuations {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+```{r, echo=T, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+acf(eps)
+```
+
+
+## Random Walk Fluctuations {.t}
+\framesubtitle{Example \#1: TSM Stock Price} 
+
+```{r, echo=FALSE, eval=TRUE, message=FALSE, size="footnotesize", fig.width=5, fig.height=3}
+par(mfrow=c(1,2))
+hist(eps, breaks = 25)
+qqnorm(eps, datax = TRUE, pch = 20)
+qqline(eps, datax = TRUE)
+par(mfrow=c(1,1))
+```
+
+
+## Your Turn \#1 {.t}
+\framesubtitle{Example \#2: Poker data from Lecture \#5}
+```{r, echo=FALSE, message=FALSE, warning=FALSE}
+library(dplyr)
+library(readr)
+library(ggplot2)
+export_all <- read_csv("ReportExport.csv")
+won_all <- gsub("\\$", "", export_all$`My C Won`)
+won_all <- gsub("\\(", "-", won_all)
+won_all <- gsub("\\)", "", won_all)
+won_all <- as.numeric(won_all)
+
+df_all <- data.frame(won_all = won_all,
+                     hand = 1:length(won_all))
+
+df_all <- df_all %>% mutate(won_cum = cumsum(won_all))
+
+ggplot(data=df_all, aes(x=hand, y=won_cum)) + 
+  geom_line() + 
+  labs(title="Running total of money won starting from May 7, 2020", y = "Cumulative amount won") + 
+  scale_y_continuous(labels = scales::label_dollar()) +
+  theme(text = element_text(size=20))
+```
+
+
+
+## Your Turn \#1 {.t}
+\framesubtitle{Example \#2: Poker data from Lecture \#5}
+
+ - Load the data into R (`PokerHands1NL.csv` file on course website)
+
+\vspace{5mm}
+
+ - Using the `won_cumul` column in that dataframe, recreate the graph on the previous slide
+ 
+\vspace{5mm}
+
+ - Using the `won_cumul` column, create an ACF plot and a scatterplot of consecutive pairs
+ 
+\vspace{5mm}
+
+ - Fit an AR(1) model and comment whether this could be a random walk. 
+ 
+ 
+## Moving Average Models {.t}
+In a Moving Average model, each value is a function of a *weighted average of past values.*
+
+::: {.t}
+### Examples
+\vspace{-2mm}
+
+ - A period of high demand at a store results in the store increasing their inventory; if demand drops for long enough, they will decrease their inventory
+ 
+\vspace{3mm}
+
+ - The inventory on any day is dependent on the previous days, but is really driven by the external the demand  
+:::
+
+
+## Moving Average Models {.t}
+Recall the MA($q$) model:
+$$
+y_t = \epsilon_t + \theta_1 \epsilon_{t-1} + \theta_2 \epsilon_{t-2} + \cdots + \theta_q \epsilon_{t-q}
+$$
+Here the dependence only lasts up to a lag $q$.
+
+Can we use the ACF to detect this?
+
+
+## Moving Average Models {.t}
+\framesubtitle{What might an MA($q$) process look like?}
+
+Let's simulate a sliding window average of iid Gaussian noise:
+```{r, eval=TRUE, echo = TRUE}
+n <- 1000
+q <- 5
+eps <- rnorm(n + q)
+y <- rep(0, n)
+for(t in 1:n) y[t] <- mean(eps[t:(t+q-1)])
+```
+
+
+## Moving Average Models {.t}
+\framesubtitle{What might an MA($q$) process look like?}
+
+Let's simulate a sliding window average of iid Gaussian noise:
+```{r, echo=FALSE, eval=TRUE, out.width="85%"}
+t <- 1:200
+df <- data.frame(y=y, t=t)
+ggplot(df, aes(x=t, y=y)) + 
+  geom_line() +
+  geom_hline(yintercept = 0)
+```
+
+
+## Moving Average Models {.t}
+\framesubtitle{What might an MA(q) process look like?}
+It's hard to discern from that plot! But what about an ACF plot?
+```{r, out.width="85%"}
+acf(y)
+```
+
+
+## Moving Average Models {.t}
+Why does the ACF look like that?
+
+- At lag $k$, the windows corresponding to $y_t$ and $y_{t+k}$ have an overlap of precisely $k$
+
+- The correlation between $y_t$ and $y_{t+k}$ is $k/q$
+
+
+## Lucas 2013 paper
+
+
+## Your Turn \#2 {.t}
+
+ - Load in the data from the `casino_poker_data.csv` file on the course website
+ 
+\vspace{4mm}
+
+ - Make a timeplot of the `R2_COIN` variable
+ 
+\vspace{4mm}
+
+ - Make an ACF plot of the `R2_COIN` variable and briefly comment on what you observe.
+ 
+ 
+ 
