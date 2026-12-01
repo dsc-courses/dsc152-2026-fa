@@ -4,10 +4,10 @@ weekNumber: 10
 days:
   - date: 2026-11-30
     events:
-      - name: DISC 8
+      - name: DISC 10
         type: disc
-        title: Final exam prep
-        url:
+        title: Full course review
+        url: resources/discussions/Week 10/Week 10.pdf
   - date: 2026-12-1
     events:
       - name: LEC 18
@@ -40,7 +40,7 @@ days:
       - name: LAB 9
         type: lab
         title: "Poker and Slot Machines: Model Selection and other considerations"
-        url:
+        url: http://datahub.ucsd.edu/user-redirect/git-sync?repo=https://github.com/dsc-courses/dsc152-2026-fa&subPath=labs/Lab9/Lab9.ipynb
   - date: 2026-12-10
     events:
       - markdown_content: <b>Final Exam (3-6pm)</b>      
