@@ -12,7 +12,7 @@ days:
     events:
       - name: LEC 19
         type: lecture
-        title: Time Series Regression
+        title: Time Series Autocorrelation Function
         url: resources/lectures/lec19/Lec19.Rmd
         html: resources/lectures/lec19/Lec19.pdf
         podcast:
