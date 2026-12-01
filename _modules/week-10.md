@@ -10,11 +10,11 @@ days:
         url: resources/discussions/Week 10/Week 10.pdf
   - date: 2026-12-1
     events:
-      - name: LEC 18
+      - name: LEC 19
         type: lecture
         title: Time Series Regression
-        url:
-        html:
+        url: resources/lectures/lec19/Lec19.Rmd
+        html: resources/lectures/lec19/Lec19.pdf
         podcast:
         readings:
           - name: TSR 8-9
