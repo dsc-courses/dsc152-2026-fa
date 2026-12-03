@@ -21,11 +21,11 @@ days:
             url: https://nicolarighetti.github.io/Time-Series-Analysis-With-R/correlations-and-arima.html
   - date: 2026-12-3
     events:
-      - name: LEC 19
+      - name: LEC 20
         type: lecture
         title: Time Series Regression
-        url:
-        html:
+        url: resources/lectures/lec20/Lec20.Rmd
+        html: resources/lectures/lec20/Lec20.pdf
         podcast:
         readings:
           - name: RC 14.13-14.20

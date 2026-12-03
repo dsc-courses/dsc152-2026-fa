@@ -3,13 +3,12 @@ title: |
   | DSC 152: 
   | Applied Statistical Data Analysis and Inference
 author: | 
-  | Lecture \#19
+  | Lecture \#20
   | Time Series Regression
-  | Power Estimation
 date: |
-  | Tuesday, June 2
-  | Spring Quarter 2026
-  | Peter Chi  
+  | Thursday, Dec 3
+  | Fall Quarter 2026
+  | Armin Schwartzman  
 output: 
   beamer_presentation:
     theme: "Warsaw"
@@ -35,9 +34,8 @@ header-includes:
 ```
 
 
-## Recall yet again...
+## Recall...
 \framesubtitle{Conditions for validity of inference in linear regression}
-
 
  - The relationship between $X$ and $Y$, if there is one, is actually \underline{\textbf{L}inear}
    - e.g. not quadratic, exponential, etc.
@@ -56,269 +54,404 @@ header-includes:
  - \textbf{E}qual variance across all values of $X$
    - Also known as homoskedasticity
    
-## How much does it actually matter? {.t}
-What happens if the data actually are time-dependent, but we ignore that in our analysis? 
+   
+## Time Series Regression {.t}
+Now, how does a time series behavior of data fit into the regression setting?
 
-### Recall the poker example...
+::: {.t}
+### Recall: Simple Linear Regression
+\vspace{-6mm}
+$$
+y_i = \beta_0 + \beta_1 x_i + \epsilon_i
+$$
+:::
 
-```{r, echo=FALSE, message=FALSE, warning=FALSE, out.width="75%"}
-library(dplyr)
+where the errors $\epsilon_1,\ldots,\epsilon_n$ are iid.
+
+Time series regression handles the situation where the errors are not independent! For example:
+
+::: {.t}
+### Regression with a single $X$ covariate and an MA(1) term
+\vspace{-6mm}
+$$
+y_t = \beta_0 + \beta_1 x_t + \eta_t
+$$
+where $\eta_t = \epsilon_t + \theta_1 \epsilon_{t-1}$ and $\epsilon_1,\ldots,\epsilon_n$ are iid.
+:::
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+We will simulate data according to the following situation: 
+
+ - *Response*: We are interested in modeling a particular NBA basketball player's points per game.
+ 
+\vspace{3mm}
+
+ - *Predictor*: We suspect that the opponent's defensive rating influences the player's points per game. A team's defensive rating is the average number of points the team allows per 100 possessions; a lower defensive rating indicates that their defense is better!
+ 
+\vspace{3mm}
+
+ - *Temporal dependence*: Let's assume that the subsequent opponent will adjust to the player's success in any given game
+   - If the player has a high scoring game, the next opponent will tend to improve their defense
+   - This is represented by an MA(1) term
+
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+
+### Simulation setup
+\vspace{-2mm}
+ - *Predictor*: $X$ is the current opponent's end of season defensive rating (ranging from approximately 106 to 121)
+
+\vspace{4mm}
+
+ - *Coefficients*: $\beta_0 = -38, \beta_1= 0.55$ (baseline of -38 points, with 0.55 more points per every 1-unit increase in opponent's defensive rating)
+ 
+\vspace{4mm}
+
+ - $\theta_1=-0.55$ (55\% of the previous game's deviation from the average carries inversely into the current game)
+ 
+\vspace{4mm}
+
+ - $\sigma = 8$ (typical random daily variation in points scored by this player)
+
+ 
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+```{r, message=FALSE, size="footnotesize"}
 library(readr)
+x <- read_csv("JBrunson25-26.csv")$DefRtg
+set.seed(1)
+eps <- rnorm(length(x)+1, mean=0, sd=8)
+eta <- NULL
+for(i in 1:length(x)){
+  eta[i] <- eps[i+1] - 0.55*eps[i]
+}
+
+pts <- round(-38 + 0.55*x + eta, 0)
+
+nba_df <- data.frame(pts=pts, 
+                     opp_def=x, 
+                     game_num = 1:length(x))
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+
+```{r, echo=FALSE}
 library(ggplot2)
-export_all <- read_csv("ReportExport.csv")
-won_all <- gsub("\\$", "", export_all$`My C Won`)
-won_all <- gsub("\\(", "-", won_all)
-won_all <- gsub("\\)", "", won_all)
-won_all <- as.numeric(won_all)
+ggplot(nba_df, aes(x=game_num, y=pts)) + geom_line() + labs(y="Points Scored", x="Game Number")
+```
 
-df_all <- data.frame(won_all = won_all,
-                     hand = 1:length(won_all))
 
-df_all <- df_all %>% mutate(won_cum = cumsum(won_all))
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
 
-ggplot(data=df_all, aes(x=hand, y=won_cum)) + 
-  geom_line() + 
-  labs(title="Running total of money won starting from May 7, 2020", y = "Cumulative amount won") + 
-  scale_y_continuous(labels = scales::label_dollar()) +
-  theme(text = element_text(size=20))
+```{r, echo=FALSE}
+ggplot(nba_df, aes(x=opp_def, y=pts)) + 
+  geom_point() + 
+  labs(y="Points Scored", x="Oppoenent Defensive Rating")
+```
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+```{r, size="footnotesize"}
+model1 <- lm(pts ~ opp_def, data=nba_df)
+summary(model1)
 ```
 
 
 
-## Simulation under an AR(p) model {.t}
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+
+```{r, echo=FALSE, size="footnotesize"}
+nba_df$residuals <- model1$residuals
+ggplot(nba_df, aes(x=game_num, y=residuals)) + 
+  geom_line() + geom_hline(yintercept = 0)
+  labs(y="Residuals", x="Game Number")
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+
+```{r, out.width="90%", size="footnotesize"}
+acf(nba_df$residuals)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+Now, if we want to properly account for the MA(1) structure:
 
 ::: {.t}
-### Recall: an AR(2) model
+### This is the model we need to fit:
 \vspace{-6mm}
 $$
-y_t = c + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t
+y_t = \beta_0 + \beta_1 x_t + \eta_t
 $$
+where $\eta_t = \epsilon_t + \theta_1 \epsilon_{t-1}$.
 :::
 
-Now suppose the data generating process is this AR(2) model with:
-
- - $c=2$
- - $\phi_1 = 0.65$
- - $\phi_2 = 0.25$
- - $\epsilon_t \sim N(0, 1)$
-
-::: {.t}
-### which would give:
-\vspace{-6mm}
-$$
-y_t = 2 + 0.65 y_{t-1} + 0.25 y_{t-2} + \epsilon_t
-$$
-:::
+The `Arima` function in the `forecast` package is the way to do it!
 
 
-Recall that $c$ is the drift parameter...
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+The `Arima` function:
 
-
-
-## Simulation under an AR(p) model {.t}
-```{r, echo=FALSE, cache=TRUE}
-library(ggplot2)
-set.seed(3)
-eps <- rnorm(102, 0, 1)
-
-# We need two burn-in values
-y <- 2 + eps[1]
-y[2] <- 2 + 0.65*y + eps[2]
-for(i in 3:102){
-  y[i] <- 2 + 0.65*y[i-1] + 0.25*y[i-2] + eps[i]
-}
-
-time <- 1:100
-y <- y[3:102] # discard the burn-in
-df <- data.frame(time=time, y = y)
-
-ggplot(df, aes(x=time, y=y)) + geom_line()
-```
-
-## Simulation under an AR(p) model {.t}
-```{r, eval=FALSE}
-library(ggplot2)
-set.seed(3)
-eps <- rnorm(102, 0, 1)
-
-# We need two burn-in values
-y <- 2 + eps[1]
-y[2] <- 2 + 0.65*y + eps[2]
-for(i in 3:102){
-  y[i] <- 2 + 0.65*y[i-1] + 0.25*y[i-2] + eps[i]
-}
-
-time <- 1:100
-y <- y[3:102] # discard the burn-in
-df <- data.frame(time=time, y = y)
-
-ggplot(df, aes(x=time, y=y)) + geom_line()
-```
-
-## Simulation under an AR(p) model {.t}
-\label{diffs}
-What would a t-test give on the differences for this particular simulation?
-```{r, results='hide'}
-diffs <- NULL
-for(i in 1:99){
-  diffs[i] <- y[i+1] - y[i]
-}
-
-t.test(diffs)
-```
-
-Wait why on the differences?
-
-
-## Simulation under an AR(p) model {.t}
-For this particular simulation:
-
-```{r}
-t.test(diffs)
-```
-
-
-## Simulation under an AR(p) model {.t}
-```{r, message=FALSE}
+```{r, size="footnotesize"}
 library(forecast)
-library(lmtest)
+model2 <- Arima(
+  y = nba_df$pts, 
+  order = c(0, 0, 1), 
+  xreg = nba_df$opp_def)
+```
+where
 
-model2 <- Arima(y, order=c(2,0,0), xreg=time)
+ - `y` is the outcome variable.
+ - `order` is to specify that this is an AR(p) or MA(q) model:
+   - The first value is the p for AR(p).
+   - The second value is a "differencing" term -- we will not use that.
+   - The third value is the q for MA(q).
+ - `xreg` is the "design matrix," or basically a matrix whose columns are each one of the predictor variables of interest.
+
+
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
+along with `coeftest` from the `lmtest` package:
+
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+library(lmtest)
 coeftest(model2)
 ```
 
 
-## Simulation under an AR(p) model {.t}
+## Time Series Regression {.t}
+\framesubtitle{Simulated Example: NBA player scoring vs. Opponent's Defensive Rating}
 
 ::: {.t}
-### What did we observe?
+### A few key points
 \vspace{-2mm}
+ - We observe that the model that properly accounts for the MA(1) structure results in us correctly rejecting $H_0$, whereas the simple linear model misses it.
 
-In this particular case, we fail to reject $H_0$ with the t-Test, but correctly reject $H_0$ when we run the AR(2) model.
+\vspace{5mm} 
+ - The time series trend is perhaps somewhat observable in the line plot over time, but does not show up at all in the plot of residuals over time
+
+\vspace{5mm}
+ - The structure of inputs to the `Arima` function is unfortunately a bit awkward...
+:::
+For the last point, we'll see how we have to handle that in the next exercise. 
+
 
 \vspace{5mm}
 
-What would happen on average?
-:::
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Jalen Brunson scoring vs. Opponent's Defensive Rating}
 
-
-## Simulation under an AR(p) model {.t}
-\framesubtitle{Your Turn \#1}
 
 ::: {.t}
-### First let's write two functions:
+### Now for real data
 \vspace{-2mm}
-
- - One to take in inputs of:
-   - $n$
-   - $\phi_1$
-   - $\phi_2$
-   - and then output a dataframe of `y` and `time`. You can hardcode `c=2` and `sd=1`.
-
-\vspace{1mm}   
-
- - One to calculate `diffs` as in Slide \ref{diffs}
+ - The opponents' defensive ratings came from a dataframe of NBA player Jalen Brunson's game statistics from the regular season of this past year (2025-2026). 
  
+\vspace{3mm}
+
+ - But in the previous example, we simulated the points scored in each game so that we could look at what happens when we definitively know that the data followed an MA(1) structure. Let's now examine the real data. 
 :::
 
-::: {.t}
-### Then, use the function...
-\vspace{-2mm}
-to run a simulation study of 1000 reps with $n=100, \phi_1=0.65, \phi_2=0.25$ and compare power with:
-
- - the `t.test` (ignoring the AR(2) structure of the data)
- - `Arima` (properly accounting for the AR(2) structure of the data)
-
-:::
-
-Finally, repeat with $\phi_1=-0.65, \phi_2=-0.25$.
+The full dataset is in the `JBrunson25-26.csv` file on the course website. Each row of the dataframe represents a single game. 
 
 
-## Now, how about in Time Series *Regression*? {.t}
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Jalen Brunson scoring vs. Opponent's Defensive Rating}
+Our primary question of interest is still whether the opponent's defensive rating is associated with the number of points that Brunson scores in each game, and we still would like to model it with an MA(1) term. Suppose we would also like to adjust for the following covariates:
 
-::: {.t}
-### Recall the Jalen Brunson example from last time... 
-\vspace{-2mm}
+ - `MIN`: the number of minutes he played in that game
+ - `TO`: the number of turnovers that he had in that game
+ - `Location`: whether the game was `Home` or `Away`.
+ 
+## Your Turn
+\framesubtitle{Real Data: Jalen Brunson scoring vs. Opponent's Defensive Rating}
 
- - The covariate of interest was the opponent's defensive rating
- - In the simulated example, we generated data under an MA(1) model
- - We observed that in the analysis with `lm`, we failed to reject $H_0$, whereas in the analysis with `Arima`, we correctly rejected $H_0$. 
+ - Create a matrix `X` whose columns consist of the values of each covariate that you want to put in the model (including the primary covariate!)
 
-:::
+\vspace{2mm}
 
-But that was just one iteration. What happens on average?
+ - Run the `Arima` function with the appropriate inputs to perform a time series regression on points scored, with your `X` matrix created above containing your covariates for the model, and with an MA(1) term.
+   - Note that, at first, it will be likely unhappy with your `X` matrix. Try to fix that based on the error message that it gives.
+   
+\vspace{2mm}
 
-Let's stick with an AR(2) model as in the previous example from today, and simulate without context...
+ - As sensitivity analyses,
+   - Plot `PTS` over each game in order
+   - Run a multiple linear model with the same covariate as above, but without the MA(1) term
+   - Plot the residuals from this model over time
 
-## Now, how about in Time Series *Regression*? {.t}
+\vspace{2mm}
 
-::: {.t}
-### Suppose the true model is:
-\vspace{-6mm}
+ - Briefly comment on what you observe across all parts. 
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+
+- Atmospheric CO$_2$ concentration at Mauna Loa, Hawaii
+
+- Location was chosen for being far from specific polluting sources
+
+- The record is called the Keeling Curve for UCSD Professor Charles Keeling, who started the measurements in 1958
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+CO2 = read.table('ftp://aftp.cmdl.noaa.gov/products/trends/co2/co2_annmean_mlo.txt')
+names(CO2) = c('year', 'ppm', 'V3')
+head(CO2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, size="footnotesize"}
+par(mfrow=c(1, 1), mar=c(5,4,1,1))
+plot(ppm ~ year, data=CO2, pch=16); grid(lty='solid')
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Let's try a linear model:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+m1 <- lm(ppm ~ year, data=CO2)
+```
+
+
+## Linear model {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, size="footnotesize"}
+par(mfrow=c(1, 2), mar = c(5, 4, 2, 2))
+plot(ppm ~ year, data=CO2, pch=16); grid(lty='solid')
+lines(predict(m1) ~ year, data=CO2, col='red', lwd=2)
+plot(residuals(m1) ~ year, data=CO2, pch=16); grid(lty='solid')
+abline(h = 0, lwd = 2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Let's try a log transformation:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+mlog <- lm(log(ppm) ~ year, data=CO2)
+```
+
+
+## Log transformation {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, size="footnotesize"}
+par(mfrow=c(1, 2), mar = c(5, 4, 2, 2))
+plot(log(ppm) ~ year, data=CO2, pch=16); grid(lty='solid')
+lines(predict(mlog) ~ year, data=CO2, col='red', lwd=2)
+plot(residuals(mlog) ~ year, data=CO2, pch=16); grid(lty='solid')
+abline(h = 0, lwd = 2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Let's try a quadratic model:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+m2 <- lm(ppm ~ year + I(year^2), data=CO2)
+```
+
+
+## Quadratic model {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, size="footnotesize"}
+par(mfrow=c(1, 2), mar = c(5, 4, 2, 2))
+plot(ppm ~ year, data=CO2, pch=16); grid(lty='solid')
+lines(predict(m2) ~ year, data=CO2, col='red', lwd=2)
+plot(residuals(m2) ~ year, data=CO2, pch=16); grid(lty='solid')
+abline(h = 0, lwd = 2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Model summary:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+summary(m2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Shift the time axis:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+CO2$year.s <- CO2$year - 2026
+m2.s <- lm(ppm ~ year.s + I(year.s^2), data=CO2)
+```
+
+
+## Shift the time axis {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, echo=FALSE, message=FALSE, warning=FALSE, size="footnotesize"}
+plot(ppm ~ year.s, data=CO2, pch=16); grid(lty='solid')
+lines(predict(m2.s) ~ year.s, data=CO2, col='red', lwd=2)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Shift the time axis:
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+summary(m2.s)
+```
+
+
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+Model interpretation:
+
+- The estimated CO$_2$ concentration in 2026 is
 $$
-y_t = \beta_0 + \beta_1 x_t + \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t
+\hat{y} = b_0 = 428.6 \text{ ppm.}
 $$
-:::
 
-where:
+- The estimated rate of increase in 2026 is
+$$
+\left.\frac{d\hat{y}}{dx}\right|_{x=2021} = \left.b_1 + 2 b_2 (x-2026)\right|_{x=2026} = 2.6 \text{ ppm/year.}
+$$
 
- - $\beta_0 = 0$
- - $\beta_1 = 2$
- - $\phi_1 = 0.65$
- - $\phi_2 = 0.25$
- - $\epsilon_t \sim N(0, 3)$
- 
-Let's do a simulated power comparison!
+- The CO$_2$ concentration is accelerating by about $2 b_2 = 0.026$ ppm/year$^2$
 
 
-## Now, how about in Time Series *Regression*? {.t}
-\framesubtitle{Your Turn \#2}
-First, together we will write a new function that will be a modification of the `gen_AR2` function from Your Turn \#1. 
+## Time Series Regression {.t}
+\framesubtitle{Real Data: Atmospheric CO2}
+```{r, message=FALSE, warning=FALSE, size="footnotesize"}
+acf(residuals(m2))
+```
 
- - $\beta_0, \beta_1$ and the distribution of $\epsilon_t$ can be hardcoded. 
- - Let the $x$ values come from a Unif(0, 10) distribution (which can also be hardcoded)
- - You'll need two burn-in values in a similar manner to that of Your Turn \#1
- 
 
-## Now, how about in Time Series *Regression*? {.t}
-\framesubtitle{Your Turn \#2}
-Next, use that function to write a simulation comparing:
-
- - the statistical power with the `lm` function (ignoring the time dependency structure)
- 
-\vspace{5mm}
-
- - the statistical power with `Arima` (accounting for the time dependency structure)
-
-## Recap and Looking Ahead {.t}
+## Summary and Recap
 
 ::: {.t}
-### Recap
+### Summary
 \vspace{-2mm}
-Failing to account for time dependency in your data can lead to incorrect inference. In every example here, we showed a loss of power, but other things could happen.
-
+ - AR(p) and MA(q) are two different models to account for time series data. They have similarities and differences.
+ - To fit a time series regression with AR(p) and MA(q) terms, we use the `Arima` function. Correctly providing the input variables to the `Arima` function can be a bit of a hassle.
 :::
 
 \vspace{4mm}
-
-::: {.t}
-### Looking Ahead
-\vspace{-2mm}
-
- - Thursday's class: Final Exam Review
- - Saturday: Final Exam from 3-6pm. EVERYONE will be in SOLIS 107
- 
-:::
-
-
-\vspace{4mm}
-
 
 ::: {.t}
 ### Today's Daily Check
 \vspace{-2mm}
-The two Your Turns
+Your Turn
+
 :::
-
-
-## Quiz 3 Review
