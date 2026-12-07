@@ -43,6 +43,14 @@ days:
         url: http://datahub.ucsd.edu/user-redirect/git-sync?repo=https://github.com/dsc-courses/dsc152-2026-fa&subPath=labs/Lab9/Lab9.ipynb
   - date: 2026-12-10
     events:
+      - name: PRACTICE
+        type: quiz
+        title: Practice Final
+        html: resources/finalexam/FA26_DSC152_Practice_Final_Problems.pdf
+      - name: SOLUTIONS
+        type: quiz
+        title: Practice Final Solutions
+        html: resources/finalexam/FA26_DSC152_Practice_Final_Solutions.pdf
       - markdown_content: <b>Final Exam (3-6pm)</b>      
       - name: EXAM
         type: exam
