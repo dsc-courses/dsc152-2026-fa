@@ -328,8 +328,8 @@ For all graded assignments and exams, submit regrade requests through Gradescope
 
 We will use a standard scale for assigning letter grades:
 
-| **Letter Grade** | A | A- | B+ | B | B- | C+ | C | C- | D | F |
-| **Percentage** | 93+ | 90+ | 87+ | 83+ | 80+ | 77+ | 73+ | 70+ | 60+ | below 60 |
+| **Letter Grade** | A+ | A | A- | B+ | B | B- | C+ | C | C- | D | F |
+| **Percentage** | 89+ | 86+ | 82+ | 79+ | 76+ | 72+ | 69+ | 66+ | 62+ | 52+ | below 52 |
 
 A+ grades are given at the instructor's discretion. If you are taking the
 course P/NP, you will receive a grade of P if you meet the criteria for a C-
