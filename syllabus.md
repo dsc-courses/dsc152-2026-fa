@@ -326,16 +326,16 @@ For all graded assignments and exams, submit regrade requests through Gradescope
 
 ### Letter Grades and Incompletes
 
-We will use a standard scale for assigning letter grades:
+Final letter grades use the following curved scale (every cutoff lowered by 8 percentage points from the standard scale):
 
 | **Letter Grade** | A+ | A | A- | B+ | B | B- | C+ | C | C- | D | F |
 | **Percentage** | 89+ | 86+ | 82+ | 79+ | 76+ | 72+ | 69+ | 66+ | 62+ | 52+ | below 52 |
 
-A+ grades are given at the instructor's discretion. If you are taking the
+If you are taking the
 course P/NP, you will receive a grade of P if you meet the criteria for a C-
 grade, otherwise you will receive a grade of NP.
 
-Grades may be curved at the end of the quarter if appropriate. 
+A +8 point curve has been applied to the letter-grade cutoffs above, and it applies to all students.
 
 If you have extenuating circumstances that prohibit your completion of
 coursework, you may be eligible for an Incomplete grade. Please reach out as soon
