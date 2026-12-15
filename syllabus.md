@@ -326,7 +326,7 @@ For all graded assignments and exams, submit regrade requests through Gradescope
 
 ### Letter Grades and Incompletes
 
-Final letter grades use the following curved scale (every cutoff lowered by 8 percentage points from the standard scale):
+Final letter grades use the following scale:
 
 | **Letter Grade** | A+ | A | A- | B+ | B | B- | C+ | C | C- | D | F |
 | **Percentage** | 89+ | 86+ | 82+ | 79+ | 76+ | 72+ | 69+ | 66+ | 62+ | 52+ | below 52 |
