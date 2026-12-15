@@ -335,7 +335,7 @@ If you are taking the
 course P/NP, you will receive a grade of P if you meet the criteria for a C-
 grade, otherwise you will receive a grade of NP.
 
-A +8 point curve has been applied to the letter-grade cutoffs above, and it applies to all students.
+The cutoffs above were set with a curve in mind.
 
 If you have extenuating circumstances that prohibit your completion of
 coursework, you may be eligible for an Incomplete grade. Please reach out as soon
